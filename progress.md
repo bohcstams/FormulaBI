@@ -115,3 +115,17 @@ Az 1. és az 5. oldal finomítása:
   - Az 5. oldalon az időjárás pilótákra gyakorolt hatásánál az átlagos pozíciónyereség (`Avg Positions Gained`) helyett az átlagos befutó helyezést (`[Avg Finish Position (Dry)]`, `[Avg Finish Position (Wet)]` és `[Wet Finish Advantage]`) vizsgálom. Az élmezőnyből rajtoló gyors pilóták a rajthelyük miatt csak minimális pozíciót tudnak előrelépni, ezért a pozíciónyereség torz képet adott a teljesítményükről; a befutó helyezés ezzel szemben a tényleges eredményt mutatja.
   - A Safety Car fázisok száma (`safety_car_cnt`) szerinti kimutatásban a kiesési arány (`[DNF Rate %]`) helyett a kiesések számát (`[DNF Count]`) jelenítem meg, ami közvetlenebbül mutatja a pályán történt kiesések és a Safety Car beküldések kapcsolatát. A száraz és esős futamok összevetésénél megmaradt a `[DNF Rate %]` sávdiagram, mivel jól látszik rajta, hogy a modern F1-ben az eső önmagában alig változtat a kiesési arányon.
   - Az 5. oldal kiegészült egy kördiagrammal, amely a 2023 utáni futamok (`safety_car_cnt` nem üres) megoszlását mutatja a Safety Car fázisok száma (0, 1, 2, 3 stb.) szerint (`DISTINCTCOUNT(fact_race_results[race_key])`).
+
+## 2026. december 9.
+
+Kísérleti jelleggel elkészült az `irating.py` Python script, amely a `dwh.fact_race_results` tábla 1950-től kezdődő hivatalos (`is_current = TRUE`) futameredményein végighaladva kiszámítja minden Formula–1-es pilóta iRacing-stílusú **iRating** értékét. A script közvetlenül a PostgreSQL adatbázisból olvas (`psycopg` + `pandas`, opcionális `matplotlib` grafikonnal), új tábla vagy nézet létrehozása nélkül.
+
+A számítási szabályok és szélsőérték-kezelés:
+  - Az iRacing páronkénti Elo-modelljét követi `1350`-es kezdő értékkel, `1600 / ln(2)` skálázási konstanssal, `fudge` korrekcióval és futamonkénti egész számra kerekítéssel.
+  - A kvalifikációt elbukó pilóták (`position_text = 'F'`, DNQ/DNPQ) kimaradnak, a rajtrácsra kvalifikáló, de el nem rajtoló pilóták (`position_text = 'W'`, DNS) viszont beleszámítanak a mezőnybe.
+  - Az 1950-es évekbeli közös autóvezetések (azonos `finish_pos`) átlagolt helyezést kapnak.
+
+A futtatás főbb eredményei:
+  - **Csúcsérték (Peak iRating) szerinti élmezőny:** Lewis Hamilton (5706 – 2021 Spanyol Nagydíj), Max Verstappen (5238 – 2025 Emilia-Romagna Nagydíj), Michael Schumacher (4470 – 2004 Olasz Nagydíj), Sebastian Vettel (4458 – 2019 Osztrák Nagydíj), Nico Rosberg (4294 – 2016 Abu-Dzabi Nagydíj), Valtteri Bottas (4158), Lando Norris (4096), Fernando Alonso (4025). A klasszikus korszakból többek között Alain Prost (3620), Ayrton Senna (3372) és Juan Fangio (3097) is az élmezőnyben szerepel.
+  - **Utolsó / aktuális iRating szerinti élmezőny:** Max Verstappen (4971), Nico Rosberg (4294), Lando Norris (3947), Lewis Hamilton (3863), George Russell (3737), Charles Leclerc (3717).
+  - **Összevetés a valódi iRacinggel:** míg az iRacingben a legjobb szimulátorversenyzők rendszeresen 10 000 feletti iRatinget érnek el, addig az F1-es adatokon a csúcs ~5,7k körül alakult. Ennek fő oka a futamszámok óriási különbsége (a szimulátorozók gyakran 1000+ versenyen indulnak, míg az F1-ben már a 200+ futam is soknak számít), valamint az, hogy az iRacingben nagyságrendekkel több aktív versenyző szerepel, ami sokkal nagyobb iRating-„poolt” hoz létre, amelyből a legjobbak több pontot tudnak összegyűjteni.
